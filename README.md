@@ -16,6 +16,9 @@ Para usar otro proyecto:
 5. Authentication → Configuración → **Dominios autorizados**: añade `gi-stylist-app.vercel.app`.
 6. Configuración del proyecto → Tus apps → **Web** (`</>`): registra una app y copia los valores de `firebaseConfig` en `firebase-config.js`.
 
+El acceso con Google usa `gi-stylist-app.vercel.app` como `authDomain` y `vercel.json` reenvía `/__/auth/` a Firebase.
+Por eso el cliente OAuth de Google Cloud debe tener autorizada `https://gi-stylist-app.vercel.app/__/auth/handler`.
+
 ## Conectar el estilista
 
 En Vercel → Settings → Environment Variables:

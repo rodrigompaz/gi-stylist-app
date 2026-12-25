@@ -438,6 +438,7 @@ try {
       renderUser();
     },
     onError: loadError,
+    onNotice: (e) => toast(explain(e)),
   });
 } catch (e) {
   loadError(e);

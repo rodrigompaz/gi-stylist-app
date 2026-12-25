@@ -3,12 +3,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
   getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
-  linkWithPopup, signInWithCredential, signOut,
+  linkWithPopup, linkWithRedirect, getRedirectResult, signInWithCredential, signOut,
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection,
+  doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, collection,
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const APP_DOMAIN = "gi-stylist-app.vercel.app";
 
 const toDataUrl = (blob) =>
   new Promise((resolve, reject) => {
@@ -18,8 +20,11 @@ const toDataUrl = (blob) =>
     reader.readAsDataURL(blob);
   });
 
-export function createStore({ config, onUser, onItems, onError }) {
-  const app = initializeApp(config);
+export function createStore({ config, onUser, onItems, onError, onNotice }) {
+  // El acceso con Google pasa por el dominio de la app (vercel.json lo reenvía a Firebase):
+  // sin eso, Chrome no deja volver de Google en la misma página.
+  const authDomain = location.hostname === APP_DOMAIN ? APP_DOMAIN : config.authDomain;
+  const app = initializeApp({ ...config, authDomain });
   const auth = getAuth(app);
   // La copia local evita volver a descargar las fotos en cada visita.
   const db = initializeFirestore(app, {
@@ -58,6 +63,19 @@ export function createStore({ config, onUser, onItems, onError }) {
       // Al enlazar Google a un usuario anónimo, el nombre solo queda en los datos del proveedor.
       name: auth.currentUser.displayName || auth.currentUser.providerData.find((p) => p.displayName)?.displayName,
     });
+
+  /** Esa cuenta de Google ya tenía armario: se entra en ella y se copian las prendas de aquí. */
+  const joinExisting = async (e) => {
+    const credential =
+      e.code === "auth/credential-already-in-use" && GoogleAuthProvider.credentialFromError(e);
+    if (!credential) throw e;
+    const local = (await getDocs(wardrobe())).docs.map((d) => d.data());
+    await signInWithCredential(auth, credential);
+    await Promise.all(local.map((data) => addDoc(wardrobe(), data)));
+  };
+
+  // Vuelta de Google cuando la ventana estaba bloqueada.
+  getRedirectResult(auth).catch(joinExisting).catch(onNotice);
 
   onAuthStateChanged(auth, (user) => {
     stopItems();
@@ -104,13 +122,9 @@ export function createStore({ config, onUser, onItems, onError }) {
         publishUser();
         onItems(items);
       } catch (e) {
-        const credential =
-          e.code === "auth/credential-already-in-use" && GoogleAuthProvider.credentialFromError(e);
-        if (!credential) throw e;
-        // La cuenta ya tenía armario: se entra en ella y se copian las prendas de aquí.
-        const local = items;
-        await signInWithCredential(auth, credential);
-        await Promise.all(local.map(({ id, ...data }) => addDoc(wardrobe(), data)));
+        // Chrome puede bloquear la ventana: entonces esta misma página va a Google y vuelve.
+        if (e.code === "auth/popup-blocked") return linkWithRedirect(auth.currentUser, new GoogleAuthProvider());
+        await joinExisting(e);
       }
     },
     signOut: () => signOut(auth),
