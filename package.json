@@ -2,7 +2,7 @@
   "name": "gi-stylist-app",
   "version": "2.0.0",
   "private": true,
-  "description": "El armario de Gi: encontrar ropa y combinarla",
+  "description": "El Armario IA: encontrar ropa y combinarla",
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js"

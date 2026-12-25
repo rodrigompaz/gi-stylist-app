@@ -1,4 +1,4 @@
-import { TYPES, COLORS, COLOR_LABELS, SEASONS, NO_PLACE, colorOf, filterItems, matches, placesOf } from "./logic.js";
+import { TYPES, COLORS, COLOR_LABELS, SEASONS, NO_PLACE, closetTitle, colorOf, filterItems, matches, placesOf } from "./logic.js";
 import { SAMPLES } from "./samples.js";
 import { setupImporter } from "./importer.js";
 import { shrink } from "./photo.js";
@@ -342,6 +342,7 @@ $("outfitForm").addEventListener("submit", (e) => {
 
 // ---------- Perfil y cuenta ----------
 function renderUser() {
+  document.title = $("title").textContent = closetTitle(user);
   $("demoNote").hidden = !user.demo;
   $("sampleNote").hidden = !loaded || !sampling;
   $("linkNote").hidden = !user.anonymous || !!user.demo || !items.length || sampling;

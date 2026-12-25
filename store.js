@@ -52,7 +52,12 @@ export function createStore({ config, onUser, onItems, onError }) {
   };
 
   const publishUser = () =>
-    onUser({ anonymous: auth.currentUser.isAnonymous, email: auth.currentUser.email });
+    onUser({
+      anonymous: auth.currentUser.isAnonymous,
+      email: auth.currentUser.email,
+      // Al enlazar Google a un usuario anónimo, el nombre solo queda en los datos del proveedor.
+      name: auth.currentUser.displayName || auth.currentUser.providerData.find((p) => p.displayName)?.displayName,
+    });
 
   onAuthStateChanged(auth, (user) => {
     stopItems();

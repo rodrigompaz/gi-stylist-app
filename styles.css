@@ -16,7 +16,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
-h1 { font-weight: 300; font-size: clamp(2.1rem, 9.6vw, 4.2rem); line-height: 1; letter-spacing: -.035em; white-space: nowrap; }
+h1 { font-weight: 300; font-size: clamp(2.1rem, 9.6vw, 4.2rem); line-height: 1; letter-spacing: -.035em; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 h2 { font-weight: 300; font-size: 1.9rem; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 h3 { font-weight: 300; font-size: 1.6rem; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
 .top {

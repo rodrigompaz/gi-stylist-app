@@ -107,3 +107,9 @@ export function filterItems(items, { query = "", type = "", color = "", season =
 export function placesOf(items) {
   return [...new Set(items.map((i) => i.place).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
 }
+
+/** "El Armario de Gi" con sesión iniciada (solo el nombre de pila); si no, el nombre genérico. */
+export function closetTitle({ anonymous, name }) {
+  const first = anonymous ? "" : (name ?? "").trim().split(/\s+/)[0];
+  return first ? `El Armario de ${first}` : "El Armario IA";
+}
