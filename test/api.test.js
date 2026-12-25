@@ -4,13 +4,15 @@ import handler from "../api/generate.js";
 
 const wardrobe = [{ id: "a", name: "Falda", type: "bottom" }, { id: "b", name: "Jersey", type: "top" }];
 
-async function call({ method = "POST", auth = "Bearer ok", body = { wardrobe }, gemini, status = 200 } = {}) {
+async function call({ method = "POST", auth = "Bearer ok", body = { wardrobe }, gemini, status = 200, searchStatus = status } = {}) {
   process.env.GEMINI_API_KEY = "test";
   const sent = [];
   globalThis.fetch = async (url, options) => {
     if (url.includes("identitytoolkit")) return { ok: options.body.includes('"ok"') };
-    sent.push({ url, body: JSON.parse(options.body) });
-    return { ok: status === 200, status, json: async () => gemini, text: async () => "detalle interno" };
+    const sentBody = JSON.parse(options.body);
+    sent.push({ url, body: sentBody });
+    const code = sentBody.tools ? searchStatus : status;
+    return { ok: code === 200, status: code, json: async () => gemini, text: async () => "detalle interno" };
   };
   const out = {};
   const response = { status: (s) => ((out.status = s), response), json: (j) => ((out.json = j), response) };
@@ -44,6 +46,16 @@ test("devuelve outfits, quita prendas inventadas y lee las fuentes", async () =>
   assert.deepEqual(r.json.outfits[0].itemIds, ["a", "b"]);
   assert.deepEqual(r.json.sources, [{ uri: "https://x.test", title: "X" }]);
   assert.ok(!JSON.stringify(r.sent[0].body).includes("otra cosa"));
+});
+test("si la búsqueda web no está disponible, propone sin ella", async () => {
+  const r = await call({
+    searchStatus: 429,
+    gemini: reply({ outfits: [{ title: "T", itemIds: ["a"], why: "w", tip: "" }] }),
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.sent.length, 2);
+  assert.equal(r.sent[1].body.tools, undefined);
+  assert.deepEqual(r.json.sources, []);
 });
 test("no filtra errores internos", async () => {
   const r = await call({ status: 429 });
