@@ -1,6 +1,7 @@
 // Añadir varias prendas a la vez desde fotos, capturas, PDF o el email de una compra.
 import { COLOR_LABELS, SEASONS, TYPES } from "./logic.js";
 import { htmlToText, parseEml, redact, tidy } from "./email.js";
+import { pdfPages } from "./pdf.js";
 import { shrink } from "./photo.js";
 
 const MAX_FILES = 10;
@@ -53,7 +54,7 @@ export function setupImporter({ h, busy, toast, getStore, onManual }) {
       h("button", { type: "button", className: "thumb", "aria-label": `Quitar ${f.file.name || "foto"}`, onclick: () => {
         files = files.filter((x) => x !== f);
         renderFiles();
-      } }, f.url ? h("img", { src: f.url, alt: "" }) : h("span", {}, "PDF"), h("span", { className: "x", "aria-hidden": "true" }, "×"))));
+      } }, h("img", { src: f.url, alt: "" }), h("span", { className: "x", "aria-hidden": "true" }, "×"))));
     $("importLabel").textContent = files.length ? "Añadir más" : "Elegir fotos, capturas o PDF";
   }
 
@@ -68,7 +69,23 @@ export function setupImporter({ h, busy, toast, getStore, onManual }) {
     addText(text);
   }
 
+  /** Cada página del PDF pasa a ser una imagen más, que se puede quitar por separado. */
+  async function addPdf(file, current) {
+    $("importLabel").textContent = "Abriendo el PDF…";
+    try {
+      const { pages, total } = await pdfPages(file, MAX_FILES - files.length);
+      // Se ha cerrado la ventana mientras se abría.
+      if (current !== session) return;
+      files.push(...pages.map((page) => ({ file: page, page: true, url: objectUrl(page) })));
+      if (pages.length < total) toast(`El PDF tiene ${total} páginas: se usan las ${pages.length} primeras.`);
+    } catch (e) {
+      console.error(e);
+      toast("No se puede abrir ese PDF. Prueba con una captura de pantalla.");
+    }
+  }
+
   async function addFiles(list) {
+    const current = session;
     for (const file of list) {
       if (isEmail(file)) {
         const { html, text } = parseEml(await file.arrayBuffer());
@@ -76,8 +93,9 @@ export function setupImporter({ h, busy, toast, getStore, onManual }) {
         else if (text) addText(tidy(text));
         else toast("No se puede leer ese email. Prueba a pegar su texto.");
       } else if (isPdf(file) || file.type.startsWith("image/")) {
-        if (files.length >= MAX_FILES) { toast(`Máximo ${MAX_FILES} archivos cada vez.`); break; }
-        files.push({ file, pdf: isPdf(file), url: isPdf(file) ? null : objectUrl(file) });
+        if (files.length >= MAX_FILES) { toast(`Máximo ${MAX_FILES} fotos o páginas cada vez.`); break; }
+        if (isPdf(file)) await addPdf(file, current);
+        else files.push({ file, url: objectUrl(file) });
       } else {
         toast("Solo se pueden usar fotos, PDF o emails (.eml).");
       }
@@ -107,7 +125,7 @@ export function setupImporter({ h, busy, toast, getStore, onManual }) {
   async function photoFor(item) {
     try {
       const source = files[item.photo - 1];
-      if (source && !source.pdf) return await shrink(source.file, { box: item.box });
+      if (source) return await shrink(source.file, { box: item.box, page: source.page || item.page });
       const link = links[item.emailImage - 1];
       if (link) return await shrink(await getStore().fetchImage(link));
     } catch (e) {
@@ -145,19 +163,13 @@ export function setupImporter({ h, busy, toast, getStore, onManual }) {
     busy($("recognize"), "Mirando, unos segundos…", async () => {
       const text = redact($("importText").value).trim();
       if (!files.length && !text) throw new Error("Elige una foto o pega el email de la compra.");
-      const pdfBytes = files.reduce((sum, f) => sum + (f.pdf ? f.file.size : 0), 0);
-      const photos = files.filter((f) => !f.pdf).length;
-      const maxBytes = Math.min(700_000, (MAX_TOTAL - pdfBytes) / Math.max(1, photos));
-      if (maxBytes < 60_000) throw new Error("El PDF pesa demasiado. Prueba con una captura de pantalla.");
+      const maxBytes = Math.min(700_000, MAX_TOTAL / Math.max(1, files.length));
       const blobs = await Promise.all(files.map((f) =>
-        f.pdf ? f.file : shrink(f.file, { maxSide: 4000, maxPixels: photos > 3 ? 1_200_000 : 3_000_000, maxBytes })));
+        shrink(f.file, { maxSide: 4000, maxPixels: files.length > 3 ? 1_200_000 : 3_000_000, maxBytes })));
       if (blobs.reduce((sum, b) => sum + b.size, 0) > MAX_TOTAL) throw new Error("Son demasiadas fotos juntas. Prueba con menos.");
       const { items } = await getStore().recognize({
         text,
-        files: await Promise.all(blobs.map(async (b, i) => ({
-          type: files[i].pdf ? "application/pdf" : "image/jpeg",
-          data: await toBase64(b),
-        }))),
+        files: await Promise.all(blobs.map(async (b) => ({ type: "image/jpeg", data: await toBase64(b) }))),
       });
       if (current !== session) return;
       if (!items.length) throw new Error("No he encontrado ninguna prenda. Prueba con otra foto o añádela a mano.");

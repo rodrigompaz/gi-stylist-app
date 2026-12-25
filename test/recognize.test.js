@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import handler, { clean } from "../api/recognize.js";
 import imageHandler, { isPublicAddress, parseUrl } from "../api/image.js";
 import { parseEml, redact } from "../email.js";
-import { cropArea } from "../photo.js";
+import { cropArea, findPhoto } from "../photo.js";
 
-const found = { name: "Falda negra", type: "bottom", color: "negro", season: "todo", tags: "noche", file: 1, box: [100, 100, 500, 500], emailImage: 0 };
+const found = { name: "Falda negra", type: "bottom", color: "negro", season: "todo", tags: "noche", file: 1, page: true, box: [100, 100, 500, 500], emailImage: 0 };
 
 async function call(fn, { auth = "Bearer ok", body = {}, items = [found], status = 200 } = {}) {
   process.env.GEMINI_API_KEY = "test";
@@ -36,7 +36,7 @@ test("reconocer exige sesión y contenido válido", async () => {
 test("reconocer envía fotos y texto, y devuelve prendas limpias", async () => {
   const r = await call(handler, { body: { files: [jpeg], text: "Falda [imagen 1]" } });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json.items[0], { name: "Falda negra", type: "bottom", color: "negro", season: "", tags: "noche", photo: 1, box: [100, 100, 500, 500], emailImage: 0 });
+  assert.deepEqual(r.json.items[0], { name: "Falda negra", type: "bottom", color: "negro", season: "", tags: "noche", photo: 1, page: true, box: [100, 100, 500, 500], emailImage: 0 });
   assert.equal(r.sent[0].contents[0].parts[1].inlineData.data, "AAAA");
   const limit = await call(handler, { body: { files: [jpeg] }, status: 429 });
   assert.equal(limit.status, 502);
@@ -83,5 +83,26 @@ test("quita datos personales del texto", () => {
 });
 test("recorta con margen y deja enteras las fotos llenas", () => {
   assert.deepEqual(cropArea([0, 0, 1000, 900], 100, 200), { x: 0, y: 0, width: 100, height: 200 });
-  assert.deepEqual(cropArea([500, 0, 1000, 500], 1000, 1000), { x: 0, y: 470, width: 530, height: 530 });
+  assert.deepEqual(cropArea([500, 0, 1000, 500], 1000, 1000), { x: 0, y: 475, width: 525, height: 525 });
+});
+test("el margen no crece con el largo de la captura", () => {
+  const a = cropArea([500, 100, 550, 300], 800, 8000);
+  assert.ok(a.height <= 440 && a.y >= 3980);
+});
+
+/** Página blanca de 200×200 con rectángulos de color. */
+function drawPage(...rects) {
+  const data = new Uint8ClampedArray(200 * 200 * 4).fill(255);
+  for (const [x, y, w, h, c] of rects) {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([c, c, c, 255], (j * 200 + i) * 4);
+  }
+  return data;
+}
+test("en una captura se queda solo con la foto del producto", () => {
+  const letters = Array.from({ length: 12 }, (_, i) => [90 + i * 8, 50, 5, 9, 0]);
+  const data = drawPage([20, 40, 50, 70, 235], [35, 55, 20, 40, 30], [20, 130, 50, 60, 200], [0, 120, 200, 1, 220], ...letters);
+  // La zona señalada está desplazada e incluye blanco y texto.
+  const { x, y, width, height, background } = findPhoto(data, 200, 200, { x: 15, y: 25, width: 75, height: 80 });
+  assert.deepEqual([x, y, width, height, background], [20, 40, 50, 70, null]);
+  assert.equal(findPhoto(drawPage(...letters), 200, 200, { x: 20, y: 40, width: 50, height: 70 }), null);
 });

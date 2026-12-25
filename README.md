@@ -31,6 +31,7 @@ Vuelve a desplegar después de cambiarlas.
 ## Reconocer prendas
 
 «Añadir» acepta fotos, capturas, PDF, archivos `.eml` y el texto pegado de un email de compra.
+Cada página de un PDF se convierte en imagen en el navegador (`pdf.js`, con la librería pdfjs-dist desde jsDelivr) y `photo.js` recorta solo la foto del producto.
 
 - `api/recognize.js` pide a Gemini la lista de prendas; la app recorta cada una de la foto y deja revisarlas antes de guardar.
 - `api/image.js` descarga las fotos de producto enlazadas en un email. Solo admite imágenes de servidores públicos por https.
