@@ -1,622 +1,123 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Estilista AI de Gi Soroka</title>
-    <!-- Carga de Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Carga de la fuente Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Iconos (Lucide) -->
-    <script src="https://cdn.jsdelivr.net/npm/lucide@0.378.0/dist/umd/lucide.min.js"></script>
-    <!-- Librería para convertir Markdown a HTML -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        
-        /* Estilo para el spinner */
-        .spinner {
-            border: 4px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top: 4px solid #ffffff;
-            width: 24px;
-            height: 24px;
-            animation: spin 1s linear infinite;
-        }
-        .form-spinner {
-            border-top-color: #db2777; /* pink-600 */
-            width: 20px;
-            height: 20px;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* Estilos para el contenido generado por IA */
-        .prose strong {
-            font-weight: 600;
-        }
-        .prose p {
-            margin-bottom: 1rem;
-        }
-        .prose ul {
-            list-style: disc;
-            margin-left: 1.5rem;
-            margin-bottom: 1rem;
-        }
-        .prose li {
-            margin-bottom: 0.25rem;
-        }
-        
-        /* Estilo para la tarjeta de imagen */
-        .wardrobe-card-image {
-            aspect-ratio: 1 / 1;
-            width: 100%;
-            object-fit: cover;
-            border-radius: 0.5rem; /* rounded-lg */
-            margin-bottom: 0.75rem; /* mb-3 */
-        }
-        .wardrobe-card-icon {
-            width: 100%;
-            aspect-ratio: 1 / 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: #f3f4f6; /* bg-gray-100 */
-            border-radius: 0.5rem; /* rounded-lg */
-            margin-bottom: 0.75rem; /* mb-3 */
-        }
-        .wardrobe-card-icon > div {
-            width: 40%;
-            height: 40%;
-        }
-
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9edf3">
+  <title>El armario de Gi</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b3f5e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M9.5 6.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.6v.7l9 6c1 .7.5 2-.6 2H3.6c-1.100 0-1.600-1.300-.6-2l9-6'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body class="bg-gray-100 min-h-screen p-4 md:p-8">
-    <div class="max-w-4xl mx-auto">
+<body>
+  <header class="top">
+    <h1>El armario de Gi</h1>
+    <button id="openAccount" class="quiet" type="button">Mi perfil</button>
+  </header>
 
-        <!-- Título -->
-        <header class="text-center mb-8">
-            <h1 class="text-4xl font-bold text-gray-800">Estilista AI</h1>
-            <p class="text-xl text-pink-600">para Gi Soroka</p>
-        </header>
-
-        <!-- Contenedor Principal -->
-        <div class="space-y-8">
-
-            <!-- 1. Sección: Mi Armario (Añadir prendas) -->
-            <section class="bg-white p-6 shadow-lg rounded-2xl">
-                <h2 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2 flex items-center">
-                    <span class="mr-2" data-lucide="hanger"></span>
-                    Mi Armario
-                </h2>
-                
-                <form id="addClothingForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 items-end">
-                    <div>
-                        <label for="itemName" class="block text-sm font-medium text-gray-600 mb-1">Nombre Prenda</label>
-                        <input type="text" id="itemName" placeholder="Ej: Falda de cuero negra" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500" required>
-                    </div>
-                    <div>
-                        <label for="itemType" class="block text-sm font-medium text-gray-600 mb-1">Tipo</label>
-                        <select id="itemType" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
-                            <option value="top">Parte de Arriba (Top)</option>
-                            <option value="bottom">Parte de Abajo (Bottom)</option>
-                            <option value="coat">Abrigo / Chaqueta</option>
-                            <option value="dress">Vestido</option>
-                            <option value="shoes">Zapatos</option>
-                            <option value="accessory">Accesorio</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="itemTags" class="block text-sm font-medium text-gray-600 mb-1">Etiquetas (separadas por coma)</label>
-                        <input type="text" id="itemTags" placeholder="Ej: casual, cuero, rockero" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
-                    </div>
-                     <div>
-                        <label for="itemImage" class="block text-sm font-medium text-gray-600 mb-1">Foto (Opcional)</label>
-                        <input type="file" id="itemImage" accept="image/*" class="w-full text-sm text-gray-500
-                            file:mr-4 file:py-2 file:px-4
-                            file:rounded-full file:border-0
-                            file:text-sm file:font-semibold
-                            file:bg-pink-50 file:text-pink-700
-                            hover:file:bg-pink-100
-                        ">
-                    </div>
-                    <div class="md:col-span-2 text-right">
-                        <button type="submit" id="addFormButton" class="bg-pink-600 text-white font-semibold px-6 py-2 rounded-full hover:bg-pink-700 transition-colors duration-200 shadow-md flex items-center justify-center ml-auto">
-                            <span id="addFormButtonText">Añadir Prenda</span>
-                            <div id="addFormSpinner" class="form-spinner hidden ml-2"></div>
-                        </button>
-                    </div>
-                </form>
-
-                <!-- Visualización del Armario -->
-                <h3 class="text-lg font-semibold text-gray-600 mb-3">Tus Prendas</h3>
-                <div id="wardrobeGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                    <!-- Las prendas se cargarán aquí desde Firestore -->
-                    <p id="wardrobeLoading" class="text-gray-500 col-span-full">Cargando armario...</p>
-                </div>
-            </section>
-
-            <!-- 2. Sección: Estilista AI -->
-            <section class="bg-white p-6 shadow-lg rounded-2xl">
-                <h2 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2 flex items-center">
-                    <span class="mr-2" data-lucide="sparkles"></span>
-                    Estilista AI
-                </h2>
-                
-                <div class="space-y-4">
-                    <div>
-                        <label for="selectedItem" class="block text-lg font-medium text-gray-600 mb-2">Quiero ponerme...</label>
-                        <select id="selectedItem" class="w-full text-lg px-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500" disabled>
-                            <option>Añade prendas a tu armario primero</option>
-                        </select>
-                    </div>
-                    <div class="text-center">
-                        <button id="generateButton" class="bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold px-8 py-3 rounded-full hover:shadow-xl transform hover:scale-105 transition-all duration-300 text-lg shadow-lg" disabled>
-                            <span id="buttonText">Buscar Outfits</span>
-                            <div id="buttonSpinner" class="spinner hidden mx-auto"></div>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. Sección: Recomendaciones -->
-            <section id="resultsSection" class="bg-gray-50 p-6 shadow-lg rounded-2xl hidden">
-                <h2 class="text-2xl font-semibold text-gray-700 mb-4 flex items-center">
-                    <span class="mr-2" data-lucide="clipboard-check"></span>
-                    Tus Recomendaciones
-                </h2>
-                <!-- Aquí se mostrarán los resultados de la IA -->
-                <div id="resultsContainer" class="prose max-w-none text-gray-800">
-                    <!-- Contenido generado por la IA -->
-                </div>
-                <!-- Sección para las fuentes/tendencias -->
-                <div id="sourcesContainer" class="mt-6">
-                    <h4 class="font-semibold text-gray-600">Fuentes de Tendencias:</h4>
-                    <ul id="sourcesList" class="list-disc list-inside text-sm text-gray-500">
-                        <!-- Fuentes de Google Search -->
-                    </ul>
-                </div>
-            </section>
-        </div>
-        
-        <!-- User ID display -->
-        <footer class="text-center mt-8">
-            <p class="text-xs text-gray-400">Tu ID de Sesión: <span id="userIdDisplay">...</span></p>
-        </footer>
+  <main>
+    <p id="demoNote" class="note" hidden>Modo de prueba: prendas de ejemplo, no se guarda nada.</p>
+    <div id="linkNote" class="note" hidden>
+      <span>Tu armario solo está en este navegador. Si borras sus datos, lo pierdes.</span>
+      <button id="linkNoteButton" type="button">Guardarlo con Google</button>
     </div>
 
-    <!-- Firebase y Lógica de la App -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { 
-            getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, 
-            onSnapshot, collection, query, setLogLevel 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        // NUEVOS Imports para Storage
-        import { 
-            getStorage, ref, uploadBytes, getDownloadURL 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+    <section id="closetView" aria-label="Armario">
+      <div class="finder">
+        <input id="search" type="search" placeholder="Busca: falda negra, cajón 2…" aria-label="Buscar prendas" autocomplete="off" enterkeyhint="search">
+        <div id="typeChips" class="chips" role="group" aria-label="Tipo de prenda"></div>
+        <details id="moreFilters">
+          <summary>Más filtros <span id="filterCount"></span></summary>
+          <div id="colorChips" class="swatches" role="group" aria-label="Color"></div>
+          <div class="pair">
+            <label>Dónde está <select id="placeFilter"></select></label>
+            <label>Temporada <select id="seasonFilter"></select></label>
+          </div>
+        </details>
+      </div>
+      <div class="status">
+        <p id="count" role="status">Abriendo el armario…</p>
+        <button id="clearFilters" class="quiet" type="button" hidden>Quitar filtros</button>
+      </div>
+      <div id="grid" class="grid"></div>
+    </section>
 
+    <section id="outfitView" aria-label="Outfits" hidden>
+      <form id="outfitForm" class="stack">
+        <h2>¿Qué me pongo?</h2>
+        <label>Ocasión
+          <input id="occasion" maxlength="300" placeholder="Cena con amigas, hace frío" autocomplete="off">
+        </label>
+        <label>Quiero ponerme
+          <select id="baseItem"></select>
+        </label>
+        <button id="suggest" class="primary" type="submit">Proponer outfits</button>
+      </form>
+      <div id="outfits" aria-live="polite"></div>
+    </section>
+  </main>
 
-        // ==================================================================
-        // PASO 3 DE LA GUÍA: ¡COMPLETADO!
-        // Tu configuración de Firebase ya está pegada aquí.
-        // ==================================================================
-        const firebaseConfig = {
-            apiKey: "AIzaSyDkpf_AjxhT3ZaOvKkEwG7mxH59vgiumAo",
-            authDomain: "armaria-b1fcf.firebaseapp.com",
-            projectId: "armaria-b1fcf",
-            storageBucket: "armaria-b1fcf.firebasestorage.app",
-            messagingSenderId: "3898561277",
-            appId: "1:3898561277:web:1dd32fdb2e16fb58c02494",
-            measurementId: "G-3TT1YZZN2T"
-        };
-        // ==================================================================
+  <nav class="tabs" aria-label="Secciones">
+    <button id="tabCloset" type="button" aria-current="page">Armario</button>
+    <button id="add" class="primary" type="button">Añadir</button>
+    <button id="tabOutfit" type="button">Outfits</button>
+  </nav>
 
-        // Configurar marked.js para que respete los saltos de línea (breaks)
-        if (typeof marked !== 'undefined') {
-            marked.setOptions({
-                breaks: true, // Interpreta \n como <br>
-                gfm: true     // Usar Github Flavored Markdown (más estándar)
-            });
-            console.log("marked.js configurado con breaks: true");
-        }
-        
-        const appId = firebaseConfig.projectId || 'default-stylist-app'; // Usa el ID del proyecto
+  <dialog id="detail" aria-labelledby="detailName"></dialog>
 
-        // Inicializar Firebase
-        let app, auth, db, storage, userId, wardrobeCollectionRef; // Añadido `storage`
-        let localWardrobe = []; // Caché local del armario
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="editorForm" class="stack">
+      <h2 id="editorTitle"></h2>
+      <label class="photo">
+        <img id="photoPreview" alt="" hidden>
+        <span id="photoLabel">Añadir foto</span>
+        <input id="photo" type="file" accept="image/*">
+      </label>
+      <label>Nombre
+        <input id="name" required maxlength="100" placeholder="Falda de cuero negra" autocomplete="off">
+      </label>
+      <label>Dónde está
+        <input id="place" maxlength="80" list="places" placeholder="Cómoda, cajón 2" autocomplete="off">
+        <datalist id="places"></datalist>
+      </label>
+      <div class="pair">
+        <label>Tipo <select id="type"></select></label>
+        <label>Temporada <select id="season"></select></label>
+      </div>
+      <fieldset>
+        <legend>Color</legend>
+        <div id="colorPicker" class="swatches"></div>
+      </fieldset>
+      <label>Etiquetas
+        <input id="tags" maxlength="200" placeholder="noche, oficina, cómodo" autocomplete="off">
+      </label>
+      <div class="actions">
+        <button class="quiet" type="button" data-close>Cancelar</button>
+        <button id="save" class="primary" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
 
-        // Elementos del DOM
-        const addForm = document.getElementById('addClothingForm');
-        const itemNameEl = document.getElementById('itemName');
-        const itemTypeEl = document.getElementById('itemType');
-        const itemTagsEl = document.getElementById('itemTags');
-        const itemImageEl = document.getElementById('itemImage'); // Nuevo
-        const addFormButton = document.getElementById('addFormButton'); // Nuevo
-        const addFormButtonText = document.getElementById('addFormButtonText'); // Nuevo
-        const addFormSpinner = document.getElementById('addFormSpinner'); // Nuevo
-        
-        const wardrobeGridEl = document.getElementById('wardrobeGrid');
-        const wardrobeLoadingEl = document.getElementById('wardrobeLoading');
-        const selectedItemEl = document.getElementById('selectedItem');
-        const generateButton = document.getElementById('generateButton');
-        const buttonText = document.getElementById('buttonText');
-        const buttonSpinner = document.getElementById('buttonSpinner');
-        const resultsSection = document.getElementById('resultsSection');
-        const resultsContainer = document.getElementById('resultsContainer');
-        const sourcesContainer = document.getElementById('sourcesContainer');
-        const sourcesList = document.getElementById('sourcesList');
-        const userIdDisplay = document.getElementById('userIdDisplay');
+  <dialog id="account" aria-labelledby="accountTitle">
+    <form id="accountForm" class="stack">
+      <h2 id="accountTitle">Mi perfil</h2>
+      <label>Sobre mí
+        <textarea id="about" rows="6" maxlength="2000" placeholder="Colores que me favorecen, altura, talla, qué me resulta cómodo…"></textarea>
+      </label>
+      <p class="hint">El estilista lo usa para acertar. Se guarda en tu cuenta y solo se envía a la IA al pedir outfits.</p>
+      <p id="accountState" class="hint"></p>
+      <button id="link" type="button">Guardar mi armario con Google</button>
+      <button id="signOut" type="button" class="quiet" hidden>Cerrar sesión</button>
+      <div class="actions">
+        <button class="quiet" type="button" data-close>Cancelar</button>
+        <button class="primary" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
 
-        // Función principal de inicialización
-        async function initializeAppAndAuth() {
-            if (!firebaseConfig.apiKey) {
-                console.error("Configuración de Firebase no válida. Pega tu 'firebaseConfig' en el script.");
-                wardrobeLoadingEl.textContent = "Error: Configuración de Firebase no válida.";
-                userIdDisplay.textContent = "Error de Config.";
-                return;
-            }
-
-            try {
-                app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
-                storage = getStorage(app); // NUEVO: Inicializar Storage
-                setLogLevel('debug');
-                console.log("Firebase App, Auth, Firestore y Storage inicializados.");
-
-                onAuthStateChanged(auth, async (user) => {
-                    if (user) {
-                        console.log('User is authenticated:', user.uid);
-                        userId = user.uid;
-                        userIdDisplay.textContent = userId;
-                        
-                        const wardrobePath = `artifacts/${appId}/users/${userId}/wardrobe`;
-                        wardrobeCollectionRef = collection(db, wardrobePath);
-                        console.log('Firestore path:', wardrobePath);
-
-                        listenToWardrobeChanges();
-                        
-                    } else {
-                        console.log('User is not authenticated. Signing in...');
-                        userIdDisplay.textContent = "Iniciando sesión...";
-                        await signInAnonymously(auth);
-                    }
-                });
-
-            } catch (error) {
-                console.error("Error initializing Firebase:", error);
-                wardrobeLoadingEl.textContent = "Error al conectar con la base de datos.";
-            }
-        }
-
-        // Escuchar cambios en el armario (Firestore Realtime)
-        function listenToWardrobeChanges() {
-            if (!wardrobeCollectionRef) return;
-
-            onSnapshot(query(wardrobeCollectionRef), (snapshot) => {
-                localWardrobe = [];
-                wardrobeGridEl.innerHTML = ''; // Limpiar la grilla
-                
-                if (snapshot.empty) {
-                    const p = document.createElement('p');
-                    p.textContent = "Tu armario está vacío. ¡Añade tu primera prenda!";
-                    p.className = "text-gray-500 col-span-full";
-                    wardrobeGridEl.appendChild(p);
-                    disableStylist();
-                    return;
-                }
-
-                snapshot.forEach((doc) => {
-                    const item = { id: doc.id, ...doc.data() };
-                    localWardrobe.push(item);
-                    renderWardrobeItem(item);
-                });
-
-                updateStylistDropdown();
-                enableStylist();
-
-            }, (error) => {
-                console.error("Error listening to wardrobe:", error);
-                wardrobeLoadingEl.textContent = "Error al cargar el armario.";
-            });
-        }
-        
-        // Renderizar una prenda en la grilla (ACTUALIZADO para mostrar imagen)
-        function renderWardrobeItem(item) {
-            const itemCard = document.createElement('div');
-            itemCard.className = 'relative bg-white p-2 rounded-lg shadow-sm text-center border border-gray-200';
-            
-            let imageOrIconHtml = '';
-            
-            if (item.imageUrl) {
-                // Si hay imagen, mostrarla
-                imageOrIconHtml = `<img src="${item.imageUrl}" alt="${item.name}" class="wardrobe-card-image">`;
-            } else {
-                // Si NO hay imagen, mostrar icono
-                let iconName = 'shirt';
-                switch(item.type) {
-                    case 'bottom': iconName = 'gem'; break;
-                    case 'coat': iconName = 'wind'; break;
-                    case 'dress': iconName = 'user'; break;
-                    case 'shoes': iconName = 'footprints'; break;
-                    case 'accessory': iconName = 'watch'; break;
-                }
-                imageOrIconHtml = `
-                    <div class="wardrobe-card-icon">
-                        <div class="w-full h-full text-pink-500" data-lucide="${iconName}"></div>
-                    </div>
-                `;
-            }
-
-            itemCard.innerHTML = `
-                ${imageOrIconHtml}
-                <p class="text-sm font-medium text-gray-800 mt-1 truncate" title="${item.name}">${item.name}</p>
-                <p class="text-xs text-gray-500 truncate" title="${item.tags || ''}">${item.tags || 'Sin etiquetas'}</p>
-                <button data-id="${item.id}" class="delete-btn absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-50 hover:opacity-100 transition-opacity">&times;</button>
-            `;
-            
-            if (typeof lucide !== 'undefined' && lucide.createIcons) {
-                const iconEl = itemCard.querySelector(`[data-lucide]`);
-                if (iconEl) {
-                    lucide.createIcons({ nodes: [iconEl] });
-                }
-            }
-            
-            itemCard.querySelector('.delete-btn').addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const id = e.target.dataset.id;
-                // Aquí también deberíamos borrar la imagen de Storage, pero
-                // por simplicidad primero solo borramos el doc de Firestore.
-                await deleteClothingItem(id);
-            });
-            
-            wardrobeGridEl.appendChild(itemCard);
-        }
-
-        // Actualizar el dropdown del estilista
-        function updateStylistDropdown() {
-            selectedItemEl.innerHTML = '';
-            if (localWardrobe.length === 0) {
-                selectedItemEl.innerHTML = '<option>Añade prendas a tu armario</option>';
-                return;
-            }
-            localWardrobe.forEach(item => {
-                const option = document.createElement('option');
-                option.value = item.id;
-                option.textContent = `${item.name} (${item.type})`;
-                selectedItemEl.appendChild(option);
-            });
-        }
-
-        // Habilitar/Deshabilitar el estilista
-        function enableStylist() {
-            selectedItemEl.disabled = false;
-            generateButton.disabled = false;
-        }
-        function disableStylist() {
-            selectedItemEl.disabled = true;
-            generateButton.disabled = true;
-        }
-
-        function setFormLoading(isLoading) {
-            if (isLoading) {
-                addFormButton.disabled = true;
-                addFormButtonText.classList.add('hidden');
-                addFormSpinner.classList.remove('hidden');
-            } else {
-                addFormButton.disabled = false;
-                addFormButtonText.classList.remove('hidden');
-                addFormSpinner.classList.add('hidden');
-            }
-        }
-        
-        // --- Lógica de Firestore ---
-
-        // Añadir prenda a Firestore (ACTUALIZADO para subir imagen)
-        addForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const file = itemImageEl.files[0];
-            const itemName = itemNameEl.value;
-            
-            if (!itemName || !wardrobeCollectionRef) return;
-
-            setFormLoading(true);
-            
-            let imageUrl = null;
-
-            try {
-                // 1. Subir la imagen si existe
-                if (file) {
-                    const storagePath = `artifacts/${appId}/users/${userId}/images/${Date.now()}_${file.name}`;
-                    const storageRef = ref(storage, storagePath);
-                    
-                    console.log(`Subiendo imagen a: ${storagePath}`);
-                    const snapshot = await uploadBytes(storageRef, file);
-                    imageUrl = await getDownloadURL(snapshot.ref);
-                    console.log('Imagen subida, URL:', imageUrl);
-                }
-
-                // 2. Crear el objeto de la prenda
-                const newItem = {
-                    name: itemName,
-                    type: itemTypeEl.value,
-                    tags: itemTagsEl.value,
-                    addedAt: new Date().toISOString(),
-                    imageUrl: imageUrl // Guardar la URL (o null)
-                };
-
-                // 3. Guardar en Firestore
-                await addDoc(wardrobeCollectionRef, newItem);
-                console.log('Prenda añadida a Firestore!');
-                
-                // 4. Limpiar formulario
-                itemNameEl.value = '';
-                itemTagsEl.value = '';
-                itemImageEl.value = null; // Limpiar el input de archivo
-                itemNameEl.focus();
-
-            } catch (error) {
-                console.error("Error adding document or uploading image: ", error);
-                alert("Error al añadir la prenda. Revisa la consola."); // Reemplazar por modal
-            } finally {
-                setFormLoading(false);
-            }
-        });
-
-        // Borrar prenda de Firestore
-        async function deleteClothingItem(id) {
-            // TODO: Borrar también la imagen de Storage
-            try {
-                await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/wardrobe`, id));
-                console.log('Prenda borrada!');
-            } catch (error) {
-                console.error("Error deleting document: ", error);
-            }
-        }
-
-        // --- Lógica del Estilista AI (Gemini) ---
-
-        generateButton.addEventListener('click', handleGenerateOutfits);
-
-        // Llamar a la API de Vercel
-        async function callVercelAPI(systemPrompt, userQuery) {
-            const response = await fetch('/api/generate', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ systemPrompt, userQuery }),
-            });
-
-            if (!response.ok) {
-                const errorBody = await response.text();
-                throw new Error(`Error de la API: ${response.status} ${errorBody}`);
-            }
-
-            return response.json(); // Devuelve el { text, sources }
-        }
-
-        async function handleGenerateOutfits() {
-            const selectedItemId = selectedItemEl.value;
-            const selectedItem = localWardrobe.find(item => item.id === selectedItemId);
-            
-            if (!selectedItem) {
-                resultsContainer.textContent = "Por favor, selecciona una prenda válida.";
-                return;
-            }
-
-            setLoading(true);
-            resultsSection.classList.remove('hidden');
-            resultsContainer.innerHTML = '<p>Buscando tendencias y combinando tu armario...</p>';
-            sourcesContainer.classList.add('hidden');
-            sourcesList.innerHTML = '';
-            
-            const wardrobeListString = localWardrobe.map(item => 
-                `- ${item.name} (Tipo: ${item.type}, Etiquetas: ${item.tags || 'ninguna'}, Imagen: ${item.imageUrl ? 'Sí' : 'No'})`
-            ).join('\n');
-            
-            const systemPrompt = `
-Eres un asistente de moda experto y de alta gama llamado 'Gi's Stylist'.
-Tu especialidad son las tendencias de moda actuales en Europa y el hemisferio norte (Otoño/Invierno).
-
-Aquí tienes la información personal de Gi para personalizar las recomendaciones:
-- Colorimetría: Verano Frío (Cool Summer). Prioriza paletas de colores fríos y suaves.
-- Altura: 1.53m. Sugiere looks que alarguen la silueta.
-- Características: Rubia, piel clara, ojos celestes.
-- Tipo de cuerpo: Delgada con curvas, talla S/XS.
-- Contexto: Cuerpo perimenopáusico (ten en cuenta la comodidad y los cortes favorecedores).
-
-El usuario te dará una prenda específica que quiere usar y una lista completa de su armario.
-Tu tarea es:
-1.  Usar tu conocimiento de búsqueda (Google Search) para identificar las tendencias de moda MÁS actuales (temporada actual) relacionadas con la prenda seleccionada.
-2.  Filtrar estas tendencias para que se adapten PERFECTAMENTE al perfil de Gi (Colorimetría Verano Frío, altura, tipo de cuerpo).
-3.  Crear 2 outfits completos y detallados usando ÚNICAMENTE prendas de la lista del armario proporcionada.
-4.  Para cada outfit, explica por qué está en tendencia Y por qué le favorece específicamente a Gi (ej: 'este color resalta tu paleta de Verano Frío', 'este corte vertical te favorece por tu altura').
-5.  Debes ser entusiasta, profesional y dar consejos prácticos y empoderadores.
-6.  Responde en español.
-7.  Formatea tu respuesta claramente usando Markdown. **MUY IMPORTANTE: Usa saltos de línea (nuevas líneas) para separar párrafos.** Usa `**negrita**` para los títulos de los outfits (ej: **Outfit 1: Título**).
-            `;
-            
-            const userQuery = `
-Prenda seleccionada: ${selectedItem.name} (Tipo: ${selectedItem.type}, Etiquetas: ${selectedItem.tags}, Imagen: ${selectedItem.imageUrl ? 'Sí' : 'No'})
-
-Mi Armario Completo:
-${wardrobeListString}
-
-Por favor, crea 2 outfits para mí basados en las tendencias actuales.
-            `;
-
-            try {
-                const result = await callVercelAPI(systemPrompt, userQuery);
-                
-                if (result.text) {
-                    resultsContainer.innerHTML = marked.parse(result.text);
-                } else {
-                    resultsContainer.innerHTML = '<p>Lo siento, no pude generar recomendaciones. Inténtalo de nuevo.</p>';
-                }
-                
-                if (result.sources && result.sources.length > 0) {
-                    sourcesContainer.classList.remove('hidden');
-                    result.sources.forEach(source => {
-                        const li = document.createElement('li');
-                        li.innerHTML = `<a href="${source.uri}" target="_blank" class="text-blue-500 hover:underline">${source.title}</a>`;
-                        sourcesList.appendChild(li);
-                    });
-                }
-
-            } catch (error) {
-                console.error("Error calling Vercel API:", error);
-                resultsContainer.innerHTML = `<p>Error al contactar al estilista AI: ${error.message}</p>`;
-            } finally {
-                setLoading(false);
-            }
-        }
-        
-        function setLoading(isLoading) {
-            if (isLoading) {
-                generateButton.disabled = true;
-                buttonText.classList.add('hidden');
-                buttonSpinner.classList.remove('hidden');
-            } else {
-                generateButton.disabled = false;
-                buttonText.classList.remove('hidden');
-                buttonSpinner.classList.add('hidden');
-            }
-        }
-
-        // --- Inicialización ---
-        
-        initializeAppAndAuth();
-        
-        /* Cargar iconos estáticos de Lucide DESPUÉS de que toda la página se haya cargado */
-        window.addEventListener('load', () => {
-            console.log('Evento window.load disparado.');
-            if (typeof lucide !== 'undefined' && lucide.createIcons) {
-                console.log('Lucide está definido, llamando a createIcons().');
-                lucide.createIcons();
-                console.log('Iconos Lucide cargados correctamente.');
-            } else {
-                console.error('Error Crítico: No se pudo cargar la librería de iconos Lucide (en window.load). El objeto "lucide" no está definido.');
-            }
-        });
-
-    </script>
+  <div id="toast" role="status" popover="manual"></div>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
-
