@@ -82,7 +82,9 @@ export default async function handler(request, response) {
       console.error("Gemini", r.status, await r.text());
       return fail(502, r.status === 429
         ? "El estilista ha llegado a su límite por ahora. Prueba más tarde."
-        : "El estilista no está disponible ahora mismo.");
+        : r.status === 503
+          ? "El estilista está saturado ahora mismo. Prueba en unos minutos."
+          : "El estilista no está disponible ahora mismo.");
     }
 
     const { data, candidate } = await readGemini(r);

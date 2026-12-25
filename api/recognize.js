@@ -104,7 +104,9 @@ export default async function handler(request, response) {
       console.error("Gemini", r.status, await r.text());
       return fail(502, r.status === 429
         ? "La IA ha llegado a su límite por ahora. Prueba más tarde o añade la prenda a mano."
-        : "La IA no está disponible ahora mismo. Prueba más tarde o añade la prenda a mano.");
+        : r.status === 503
+          ? "La IA está saturada ahora mismo. Prueba en unos minutos o añade la prenda a mano."
+          : "La IA no ha podido leerlo. Prueba con otra foto o añade la prenda a mano.");
     }
     const { data } = await readGemini(r);
     return response.status(200).json({ items: clean(data.items, files.length) });

@@ -13,8 +13,9 @@ async function call(fn, { auth = "Bearer ok", body = {}, items = [found], status
   globalThis.fetch = async (url, options) => {
     if (url.includes("identitytoolkit")) return { ok: options.body.includes('"ok"') };
     sent.push(JSON.parse(options.body));
+    const code = [status].flat()[Math.min(sent.length, [status].flat().length) - 1];
     return {
-      ok: status === 200, status, text: async () => "detalle interno",
+      ok: code === 200, status: code, text: async () => "detalle interno",
       json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ items }) }] } }] }),
     };
   };
@@ -40,6 +41,11 @@ test("reconocer envía fotos y texto, y devuelve prendas limpias", async () => {
   const limit = await call(handler, { body: { files: [jpeg] }, status: 429 });
   assert.equal(limit.status, 502);
   assert.ok(!limit.json.error.includes("interno"));
+});
+test("si Gemini está saturado, reintenta", async () => {
+  const r = await call(handler, { body: { text: "Falda" }, status: [503, 200] });
+  assert.equal(r.status, 200);
+  assert.equal(r.sent.length, 2);
 });
 test("la respuesta de la IA se limpia", () => {
   const [a] = clean([{ ...found, type: "constructor", color: "raro", file: 7, box: [500, 0, 100, 10], emailImage: -1 }, { name: " " }], 1);

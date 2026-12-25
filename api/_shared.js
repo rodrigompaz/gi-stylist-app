@@ -16,17 +16,27 @@ export async function isSignedIn(header) {
   return r.ok;
 }
 
-export const askGemini = ({ system, parts, schema, ...extra }) =>
-  fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts }],
-      generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, thinkingConfig: { thinkingLevel: "low" } },
-      ...extra,
-    }),
+// Gemini responde a veces 500 o 503 por saturación y se recupera en segundos.
+const WAITS = [1500, 4000, 8000];
+
+export async function askGemini({ system, parts, schema, ...extra }) {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, thinkingConfig: { thinkingLevel: "low" } },
+    ...extra,
   });
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      body,
+    });
+    if (![500, 503].includes(r.status) || attempt === WAITS.length) return r;
+    console.warn("Gemini", r.status, "intento", attempt + 1);
+    await new Promise((resolve) => setTimeout(resolve, WAITS[attempt]));
+  }
+}
 
 export async function readGemini(r) {
   const candidate = (await r.json()).candidates?.[0];
