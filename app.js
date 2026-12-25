@@ -16,45 +16,51 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
-const ICONS = {
-  top: "M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3a4 4 0 0 1-8 0Z",
-  bottom: "M7 4h10l2 16h-5l-2-10-2 10H5L7 4Z",
-  skirt: "M8 4h8v3l4 13H4L8 7V4ZM8 7h8",
-  dress: "M9 3v3l-1 5-4 9h16l-4-9-1-5V3M9 6c2 2 4 2 6 0",
-  coat: "M9 3 4 6 3 17h3v4h12v-4h3L20 6l-5-3-3 5-3-5ZM12 8v13",
-  shoes: "M3 7v11h3l1-4c3 3 6 4 14 4 0-3-2-4-5-5-3-1-5-3-6-6-2 1-5 1-7 0Z",
-  accessory: "M5 9h14l1 11H4L5 9ZM8 9a4 4 0 0 1 8 0",
+// Figurines para las prendas sin foto: [silueta, costuras].
+const FIGURES = {
+  top: ["M38 26C42 33 58 33 62 26L74 31C79 33 81 37 82 42L88 84L78 86L72 54V98H28V54L22 86L12 84L18 42C19 37 21 33 26 31Z", "M28 92H72"],
+  bottom: ["M33 20H67L72 106H55L50 48L45 106H28Z", "M32.5 27H67.5M50 27V48"],
+  skirt: ["M36 32H64L66 40L78 94C60 99 40 99 22 94L34 40Z", "M34 40H66"],
+  dress: ["M37 16H40C42 30 58 30 60 16H63L66 34C64 42 63 46 64 52L80 108C60 113 40 113 20 108L36 52C37 46 36 42 34 34Z", "M36 52H64"],
+  coat: ["M40 18H60L76 26C80 29 82 33 83 38L88 82L78 84L73 56L76 110H24L27 56L22 84L12 82L17 38C18 33 20 29 24 26Z", "M40 18L50 46L60 18M50 46V110M32 76H42M58 76H68"],
+  shoes: ["M34 30H58L59 62C64 70 84 72 88 84V92H52L48 85L44 92H34L32 70Z", "M34 36H58"],
+  accessory: ["M24 54H76L82 100H18Z", "M36 54C36 26 64 26 64 54"],
 };
+const DARK = ["negro", "marron", "azul", "rojo", "violeta", "verde"];
 
 const isSkirt = (item) => item.type === "bottom" && (matches(item, "falda") || matches(item, "minifalda"));
 
+function svg(tag, attrs, ...children) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  el.append(...children);
+  return el;
+}
+
 function picture(item) {
-  const color = colorOf(item);
-  const box = h("span", { className: `pic ${color}`, ...(COLORS[color] && !item.imageUrl ? { style: COLORS[color] } : {}) });
+  const box = h("span", { className: "pic" });
   if (item.imageUrl) {
     box.append(h("img", { src: item.imageUrl, alt: "", loading: "lazy" }));
-  } else {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(svg.namespaceURI, "path");
-    path.setAttribute("d", isSkirt(item) ? ICONS.skirt : ICONS[item.type] ?? ICONS.top);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", ["negro", "marron", "azul", "rojo", "violeta", "verde"].includes(color) ? "#fff" : "#2a2e3d");
-    path.setAttribute("stroke-width", "1.1");
-    path.setAttribute("stroke-linejoin", "round");
-    svg.append(path);
-    box.append(svg);
+    return box;
   }
+  const color = colorOf(item);
+  const [shape, seams] = FIGURES[isSkirt(item) ? "skirt" : item.type] ?? FIGURES.top;
+  const line = { fill: "none", "stroke-width": "1", "stroke-linejoin": "round", "stroke-linecap": "round" };
+  const onDark = DARK.includes(color) && item.type !== "accessory";
+  box.append(
+    svg("svg", { viewBox: "5 8 90 110", "aria-hidden": "true" },
+      svg("path", { ...line, d: shape, fill: COLORS[color] || "#e4e1dc", stroke: "#111" }),
+      svg("path", { ...line, d: seams, stroke: onDark ? "#ffffff99" : "#111" })),
+  );
   return box;
 }
 
 const card = (item) =>
   h("button", { type: "button", className: "item", onclick: () => openDetail(item.id) },
     picture(item),
-    item.favorite && h("span", { className: "fav" }, "Favorita"),
     h("span", { className: "text" },
-      h("strong", {}, item.name),
+      h("strong", {}, h("span", {}, item.name),
+        item.favorite && h("span", { className: "fav", role: "img", "aria-label": "Favorita" }, "\u2665\uFE0E")),
       h("span", { className: "where" }, item.place || "Sin sitio apuntado")));
 
 const colorName = (c) => COLOR_LABELS[c] ?? c;
@@ -183,7 +189,7 @@ function openDetail(id) {
   const color = colorOf(item);
   const facts = [TYPES[item.type], color && colorName(color), SEASONS[item.season ?? ""], item.tags].filter(Boolean).join(" · ");
 
-  const favorite = h("button", { type: "button" }, item.favorite ? "Quitar de favoritas" : "Marcar favorita");
+  const favorite = h("button", { type: "button" }, item.favorite ? "Quitar favorita" : "Favorita");
   favorite.onclick = () =>
     busy(favorite, "Guardando…", async () => {
       await store.save({ favorite: !item.favorite }, null, item);
@@ -206,23 +212,25 @@ function openDetail(id) {
 
   dialog.replaceChildren(
     h("div", { className: "detail" },
+      h("button", { type: "button", className: "close", "aria-label": "Cerrar", onclick: () => dialog.close() }, "×"),
       picture(item),
-      h("h2", { id: "detailName" }, item.name),
-      h("p", { className: "location" }, h("small", {}, "Está en"), item.place || "Sin sitio apuntado"),
-      h("p", { className: "hint" }, facts),
-      h("div", { className: "row" },
-        h("button", { type: "button", className: "primary", onclick: () => {
-          dialog.close();
-          showTab("outfit");
-          $("baseItem").value = item.id;
-          $("occasion").focus();
-        } }, "Combinar"),
-        h("button", { type: "button", onclick: () => { dialog.close(); openEditor(item); } }, "Editar"),
-        favorite),
-      h("div", { className: "actions" }, remove,
-        h("button", { type: "button", className: "quiet", onclick: () => dialog.close() }, "Cerrar"))),
+      h("div", { className: "body" },
+        h("h2", { id: "detailName" }, item.name),
+        h("p", { className: "location" }, h("small", {}, "Está en"), item.place || "Sin sitio apuntado"),
+        h("p", { className: "hint" }, facts),
+        h("div", { className: "row" },
+          h("button", { type: "button", className: "primary", onclick: () => {
+            dialog.close();
+            showTab("outfit");
+            $("baseItem").value = item.id;
+            $("occasion").focus();
+          } }, "Combinar"),
+          h("button", { type: "button", onclick: () => { dialog.close(); openEditor(item); } }, "Editar"),
+          favorite),
+        h("div", { className: "actions" }, remove))),
   );
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 
 // ---------- Añadir y editar ----------
@@ -322,7 +330,7 @@ function showTab(tab) {
 
 $("outfitForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  busy($("suggest"), "Mirando tu armario…", async () => {
+  busy($("suggest"), "Combinando, unos segundos…", async () => {
     if (items.length < 2) throw new Error("Añade al menos dos prendas para combinar.");
     const { outfits, sources } = await store.suggest({
       occasion: $("occasion").value,

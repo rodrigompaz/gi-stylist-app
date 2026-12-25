@@ -96,7 +96,7 @@ export default async function handler(request, response) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA },
+          generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: "low" } },
           ...extra,
         }),
       });
