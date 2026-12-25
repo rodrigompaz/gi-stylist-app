@@ -1,23 +1,10 @@
 // Modo de prueba (?demo): prendas de ejemplo en memoria, sin Firebase ni IA.
-const sample = [
-  ["Falda de cuero negra", "bottom", "", "rockero, noche", "", "Armario dormitorio, barra izquierda", true],
-  ["Jersey de lana celeste", "top", "celeste", "suave, oficina", "invierno", "Cómoda, cajón 2"],
-  ["Camisa blanca de lino", "top", "blanco", "básico", "verano", "Armario dormitorio, barra derecha"],
-  ["Vaqueros rectos", "bottom", "azul", "casual, diario", "", "Cómoda, cajón 3"],
-  ["Vestido midi violeta", "dress", "violeta", "boda, fiesta", "entretiempo", "Armario pasillo"],
-  ["Abrigo largo gris", "coat", "gris", "elegante", "invierno", "Armario pasillo"],
-  ["Botines negros", "shoes", "negro", "tacón bajo", "invierno", "Zapatero, balda 1"],
-  ["Zapatillas blancas", "shoes", "blanco", "diario", "", "Zapatero, balda 2"],
-  ["Pañuelo de seda rosa", "accessory", "rosa", "regalo", "", ""],
-];
+import { SAMPLES } from "./samples.js";
 
 export function createStore({ onUser, onItems }) {
-  let next = sample.length;
+  let next = 0;
   let about = "";
-  let items = sample.map(([name, type, color, tags, season, place, favorite], i) => ({
-    id: `d${i}`, name, type, color, tags, season, place, favorite: !!favorite,
-    imageUrl: null, addedAt: `2026-01-0${9 - i}`,
-  }));
+  let items = [...SAMPLES];
   const emit = () => onItems(items);
   queueMicrotask(() => {
     onUser({ anonymous: true, demo: true });

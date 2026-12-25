@@ -1,4 +1,5 @@
 import { TYPES, COLORS, COLOR_LABELS, SEASONS, NO_PLACE, colorOf, filterItems, matches, placesOf } from "./logic.js";
+import { SAMPLES } from "./samples.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -69,6 +70,8 @@ const dot = (c) => h("span", { className: `dot ${c}`, ...(COLORS[c] ? { style: C
 // ---------- Estado ----------
 let store;
 let items = [];
+// Con el armario vacío, `items` son las prendas de ejemplo.
+let sampling = false;
 let user = { anonymous: true };
 let loaded = false;
 let editing = null;
@@ -152,14 +155,14 @@ function render() {
 
   fillSelect($("placeFilter"), [["", "En cualquier sitio"], ...places.map((p) => [p, p]), [NO_PLACE, "Sin sitio apuntado"]], filters.place);
   fillSelect($("seasonFilter"), [["", "Cualquiera"], ...Object.entries(SEASONS).filter(([k]) => k)], filters.season);
-  $("places").replaceChildren(...places.map((p) => h("option", { value: p })));
+  $("places").replaceChildren(...(sampling ? [] : places).map((p) => h("option", { value: p })));
 
   const shown = filterItems(items, filters);
   const extra = [filters.color, filters.place, filters.season].filter(Boolean).length;
   const active = extra || filters.type || filters.favorite || filters.query;
   $("filterCount").textContent = extra ? `(${extra})` : "";
   $("clearFilters").hidden = !active;
-  const plural = (n) => `${n} ${n === 1 ? "prenda" : "prendas"}`;
+  const plural = (n) => `${n} ${n === 1 ? "prenda" : "prendas"}${sampling ? " de ejemplo" : ""}`;
   $("count").textContent = active ? `${shown.length} de ${plural(items.length)}` : plural(items.length);
 
   $("grid").replaceChildren(...(shown.length ? shown.map(card) : [emptyState()]));
@@ -225,9 +228,11 @@ function openDetail(id) {
             $("baseItem").value = item.id;
             $("occasion").focus();
           } }, "Combinar"),
-          h("button", { type: "button", onclick: () => { dialog.close(); openEditor(item); } }, "Editar"),
-          favorite),
-        h("div", { className: "actions" }, remove))),
+          !sampling && h("button", { type: "button", onclick: () => { dialog.close(); openEditor(item); } }, "Editar"),
+          !sampling && favorite),
+        sampling
+          ? h("p", { className: "hint" }, "Prenda de ejemplo. Desaparece al añadir la primera tuya.")
+          : h("div", { className: "actions" }, remove))),
   );
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -361,7 +366,8 @@ $("outfitForm").addEventListener("submit", (e) => {
 // ---------- Perfil y cuenta ----------
 function renderUser() {
   $("demoNote").hidden = !user.demo;
-  $("linkNote").hidden = !user.anonymous || !!user.demo || !items.length;
+  $("sampleNote").hidden = !loaded || !sampling;
+  $("linkNote").hidden = !user.anonymous || !!user.demo || !items.length || sampling;
   $("link").hidden = !user.anonymous || !!user.demo;
   $("signOut").hidden = user.anonymous;
   $("accountState").textContent = user.anonymous
@@ -409,7 +415,7 @@ $("search").addEventListener("input", (e) => setFilter({ query: e.target.value }
 $("placeFilter").addEventListener("change", (e) => setFilter({ place: e.target.value }));
 $("seasonFilter").addEventListener("change", (e) => setFilter({ season: e.target.value }));
 $("clearFilters").addEventListener("click", clearFilters);
-$("add").addEventListener("click", () => openEditor());
+for (const id of ["add", "sampleAdd"]) $(id).addEventListener("click", () => openEditor());
 $("tabCloset").addEventListener("click", () => showTab("closet"));
 $("tabOutfit").addEventListener("click", () => showTab("outfit"));
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
@@ -440,7 +446,14 @@ try {
       if (items.length) render();
     },
     onItems(next) {
-      items = next;
+      const empty = !next.length && !user.demo;
+      // Al pasar de los ejemplos a la ropa real, sus outfits y filtros ya no valen.
+      if (sampling && !empty) {
+        $("outfits").replaceChildren();
+        clearFilters();
+      }
+      sampling = empty;
+      items = empty ? SAMPLES : next;
       loaded = true;
       render();
       renderUser();
