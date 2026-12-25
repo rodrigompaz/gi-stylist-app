@@ -71,6 +71,36 @@
 
   <dialog id="detail" aria-labelledby="detailName"></dialog>
 
+  <dialog id="importer" aria-labelledby="importTitle">
+    <form id="importForm" class="stack">
+      <h2 id="importTitle">Añadir ropa</h2>
+      <p>Sube fotos de tus prendas o la compra online y las reconozco por ti.</p>
+      <label class="photo">
+        <span id="importLabel">Elegir fotos, capturas o PDF</span>
+        <input id="importInput" type="file" multiple accept="image/*,application/pdf,.pdf,message/rfc822,.eml">
+      </label>
+      <div id="importFiles" class="thumbs"></div>
+      <label>O pega aquí el email de la compra
+        <textarea id="importText" rows="5" maxlength="30000" placeholder="Abre el email, selecciona todo, copia y pega"></textarea>
+      </label>
+      <p class="hint">Se envía a la IA de Google. Del texto quito correos, teléfonos y números de pedido; borra tú nombre y dirección, y recórtalos en las capturas.</p>
+      <button id="recognize" class="primary" type="submit">Reconocer prendas</button>
+      <div class="actions">
+        <button class="quiet" type="button" data-close>Cancelar</button>
+        <button id="importManual" class="quiet" type="button">Añadir a mano</button>
+      </div>
+    </form>
+    <form id="reviewForm" class="stack" hidden>
+      <h2 id="reviewTitle"></h2>
+      <p class="hint">Quita la marca de las que no quieras. Lo demás se puede cambiar después.</p>
+      <ul id="foundList" class="founds"></ul>
+      <button id="saveFound" class="primary" type="submit"></button>
+      <div class="actions">
+        <button id="reviewBack" class="quiet" type="button">Volver</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="editor" aria-labelledby="editorTitle">
     <form id="editorForm" class="stack">
       <h2 id="editorTitle"></h2>

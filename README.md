@@ -25,6 +25,13 @@ En Vercel → Settings → Environment Variables:
 
 Vuelve a desplegar después de cambiarlas.
 
+## Reconocer prendas
+
+«Añadir» acepta fotos, capturas, PDF, archivos `.eml` y el texto pegado de un email de compra.
+
+- `api/recognize.js` pide a Gemini la lista de prendas; la app recorta cada una de la foto y deja revisarlas antes de guardar.
+- `api/image.js` descarga las fotos de producto enlazadas en un email. Solo admite imágenes de servidores públicos por https.
+
 ## Probar en local
 
 ```bash
@@ -32,6 +39,6 @@ python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 - <http://localhost:4173/?demo>: prendas de ejemplo, sin Firebase ni IA.
-- <http://localhost:4173/>: armario real. El estilista solo funciona en Vercel.
+- <http://localhost:4173/>: armario real. El estilista y el reconocimiento solo funcionan en Vercel.
 
 Pruebas automáticas: `npm test`.

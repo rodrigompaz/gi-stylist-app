@@ -26,6 +26,16 @@ export function createStore({ onUser, onItems }) {
     setProfile: async (value) => { about = value; },
     linkGoogle: async () => { throw new Error("En modo de prueba no hay cuentas."); },
     signOut: async () => {},
+    async recognize({ files }) {
+      const common = { type: "top", color: "azul", season: "", tags: "prueba", emailImage: 0 };
+      return {
+        items: [
+          { ...common, name: "Prenda de prueba 1", photo: files.length ? 1 : 0, box: [0, 0, 1000, 500] },
+          { ...common, name: "Prenda de prueba 2", photo: 0, box: null },
+        ],
+      };
+    },
+    fetchImage: async () => { throw new Error("En modo de prueba no se descargan fotos."); },
     async suggest({ baseId, wardrobe }) {
       const pick = (type) => wardrobe.find((i) => i.type === type && i.id !== baseId);
       const chosen = wardrobe.find((i) => i.id === baseId);

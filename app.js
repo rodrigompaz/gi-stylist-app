@@ -1,5 +1,7 @@
 import { TYPES, COLORS, COLOR_LABELS, SEASONS, NO_PLACE, colorOf, filterItems, matches, placesOf } from "./logic.js";
 import { SAMPLES } from "./samples.js";
+import { setupImporter } from "./importer.js";
+import { shrink } from "./photo.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -176,7 +178,7 @@ function emptyState() {
     : h("div", { className: "empty" },
         h("h2", {}, "Aquí va a estar toda tu ropa"),
         h("p", {}, "Hazle una foto a una prenda y apunta dónde la guardas."),
-        h("button", { type: "button", className: "primary", onclick: () => openEditor() }, "Añadir la primera"));
+        h("button", { type: "button", className: "primary", onclick: () => openImporter() }, "Añadir la primera"));
 }
 
 function clearFilters() {
@@ -265,31 +267,6 @@ function openEditor(item = null) {
   const color = item ? colorOf(item) : "";
   $("colorPicker").querySelector(`[value="${color}"]`).checked = true;
   $("editor").showModal();
-}
-
-/** Las fotos del móvil pesan varios MB: se reducen antes de guardarlas. */
-async function shrink(file) {
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    throw new Error("No se puede leer esa foto. Prueba con otra en JPG o PNG.");
-  }
-  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height));
-  const canvas = h("canvas", { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  // Cada prenda es un documento de Firestore (máximo 1 MB): la foto debe quedar muy por debajo.
-  let blob;
-  for (const quality of [0.8, 0.65, 0.5, 0.3]) {
-    blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (!blob || blob.size < 200_000) break;
-  }
-  if (!blob) throw new Error("No se ha podido preparar la foto. Prueba con otra.");
-  return blob;
 }
 
 $("photo").addEventListener("change", () => {
@@ -415,7 +392,8 @@ $("search").addEventListener("input", (e) => setFilter({ query: e.target.value }
 $("placeFilter").addEventListener("change", (e) => setFilter({ place: e.target.value }));
 $("seasonFilter").addEventListener("change", (e) => setFilter({ season: e.target.value }));
 $("clearFilters").addEventListener("click", clearFilters);
-for (const id of ["add", "sampleAdd"]) $(id).addEventListener("click", () => openEditor());
+const openImporter = setupImporter({ h, busy, toast, getStore: () => store, onManual: () => openEditor() });
+for (const id of ["add", "sampleAdd"]) $(id).addEventListener("click", openImporter);
 $("tabCloset").addEventListener("click", () => showTab("closet"));
 $("tabOutfit").addEventListener("click", () => showTab("outfit"));
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));

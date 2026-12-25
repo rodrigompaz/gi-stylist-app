@@ -37,6 +37,20 @@ export function createStore({ config, onUser, onItems, onError }) {
     write.catch(onError);
   };
 
+  const post = async (path, body) => {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${await auth.currentUser.getIdToken()}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return response;
+    const { error } = await response.json().catch(() => ({}));
+    throw new Error(error || "La IA no responde. Prueba en un rato.");
+  };
+
   const publishUser = () =>
     onUser({ anonymous: auth.currentUser.isAnonymous, email: auth.currentUser.email });
 
@@ -96,18 +110,9 @@ export function createStore({ config, onUser, onItems, onError }) {
     },
     signOut: () => signOut(auth),
 
-    async suggest(body) {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${await auth.currentUser.getIdToken()}`,
-        },
-        body: JSON.stringify(body),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "El estilista no responde. Prueba en un rato.");
-      return result;
-    },
+    suggest: async (body) => (await post("/api/generate", body)).json(),
+    recognize: async (body) => (await post("/api/recognize", body)).json(),
+    /** Foto de producto enlazada en un email: el navegador no puede leerla directamente. */
+    fetchImage: async (url) => (await post("/api/image", { url })).blob(),
   };
 }
